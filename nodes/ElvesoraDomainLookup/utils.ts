@@ -194,7 +194,9 @@ export function validateCompletedLookupResponse(
 	);
 	if (
 		unexpectedFields.length > 0 ||
-		Object.keys(response).length !== COMPLETED_RESPONSE_FIELDS.size
+		[...COMPLETED_RESPONSE_FIELDS].some(
+			(field) => field !== 'limit' && field !== 'remaining' && !(field in response),
+		)
 	) {
 		return {
 			ok: false,
@@ -294,6 +296,7 @@ export function validateCompletedLookupResponse(
 	}
 
 	for (const field of ['remaining', 'limit'] as const) {
+		if (response[field] === undefined) continue;
 		if (
 			typeof response[field] !== 'number' ||
 			!Number.isInteger(response[field]) ||
@@ -332,8 +335,6 @@ export function simplifyLookupResponse(response: CompletedLookupResponse): IData
 		review_recommended: response.review_recommended,
 		is_live: response.is_live,
 		cached: response.cached,
-		remaining: response.remaining,
-		limit: response.limit,
 	};
 }
 
@@ -449,7 +450,7 @@ function apiErrorPresentation(context: ApiErrorContext): {
 		const errorDetails = errors ? ` Validation errors: ${JSON.stringify(errors)}.` : '';
 		return {
 			message: 'Elvesora rejected the lookup input',
-			description: `${context.message}${errorDetails} A validation response that reached the lookup endpoint may consume one lookup credit.`,
+			description: `${context.message}${errorDetails} Validation errors release the 20-credit reservation.`,
 		};
 	}
 
@@ -480,7 +481,7 @@ function apiErrorPresentation(context: ApiErrorContext): {
 		const delay = context.retryAfter ? ` Retry after ${context.retryAfter} seconds.` : '';
 		return {
 			message: 'Elvesora Domain Lookup is temporarily unavailable',
-			description: `${context.message}${delay} A retry can consume another lookup credit.`,
+			description: `${context.message}${delay} A completed retry costs 20 credits.`,
 		};
 	}
 

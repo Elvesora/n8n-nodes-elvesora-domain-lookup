@@ -1,5 +1,7 @@
 # n8n-nodes-elvesora-domain-lookup
 
+A completed lookup costs 20 credits, including cached and no-match responses.
+
 [![CI](https://github.com/Elvesora/n8n-nodes-elvesora-domain-lookup/actions/workflows/ci.yml/badge.svg)](https://github.com/Elvesora/n8n-nodes-elvesora-domain-lookup/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 
@@ -15,7 +17,7 @@ This n8n community node resolves a company, brand, or organization name to its l
 - Returns the API request ID in raw and error output for support and request tracing.
 - Validates input before sending the request, avoiding credit-consuming validation calls for empty or oversized values.
 - Uses n8n's encrypted credential storage and authenticated HTTP helper.
-- Does not automatically retry requests that could consume another lookup credit.
+- Does not automatically retry requests that could consume another 20 credits.
 
 ## Installation
 
@@ -43,8 +45,8 @@ Community nodes installed directly from npm are available only on self-hosted n8
 ## Credentials
 
 1. [Create an Elvesora account](https://www.elvesora.com/signup) or sign in.
-2. Open the Domain Lookup **API Integration** page at `https://prospecting.elvesora.com/integrations/api`.
-3. Create or copy the team API key.
+2. Open **API keys** at `https://www.elvesora.com/account/api-keys`.
+3. Create a Domain Lookup key and copy it. The full key is shown only once.
 4. In n8n, create an **Elvesora API** credential and paste the key into the password-protected **API Key** field.
 5. Save the credential. n8n verifies it against the authenticated token-check endpoint, which does not consume a lookup credit.
 
@@ -61,13 +63,13 @@ Treat the API key as a secret. Rotate it in Elvesora if it is exposed or no long
 | Simplify             | No       | Returns the ten most useful routing fields when enabled. Returns the complete API response plus its tracing request ID when disabled. |
 | Options > Request ID | No       | Caller-generated tracing identifier using 8–128 letters, numbers, periods, underscores, colons, or hyphens.                           |
 
-The node makes one API request for each incoming item. A workflow containing 100 input items therefore makes up to 100 lookup requests and can consume up to 100 lookup credits.
+The node makes one API request for each incoming item. A workflow containing 100 input items therefore makes up to 100 lookup requests and can consume up to 2,000 credits.
 
 ## Output
 
 ### Simplified output
 
-With **Simplify** enabled, the node returns at most ten fields:
+With **Simplify** enabled, the node returns eight fields:
 
 ```json
 {
@@ -78,9 +80,7 @@ With **Simplify** enabled, the node returns at most ten fields:
 	"confidence_band": "high",
 	"review_recommended": false,
 	"is_live": true,
-	"cached": false,
-	"remaining": 95,
-	"limit": 100
+	"cached": false
 }
 ```
 
@@ -104,7 +104,6 @@ With **Simplify** disabled, the node returns the complete API response plus the 
 - `confidence`, `confidence_band`, `review_recommended`
 - `is_live`, `reasons`, `lower_reasons`
 - `cached`, `found`
-- `remaining`, `limit`
 - `request_id` added by this node from the `X-Request-Id` response header
 
 ### Completed no-match
@@ -115,16 +114,16 @@ A no-match is a successful HTTP 200 outcome. The node returns `found: false`, `d
 
 The node deliberately does not retry automatically. Use n8n workflow error handling when a retry is appropriate and account for the following behavior:
 
-Enabling n8n's node-level **Retry On Fail** starts a new lookup attempt and can consume another credit. The optional request ID is for tracing only; it is not an idempotency key and cannot prevent duplicate billing. If the client times out before receiving a response, the attempt's billing state is uncertain until it is checked with Elvesora support using the request ID.
+Enabling n8n's node-level **Retry On Fail** starts a new lookup attempt and can consume another 20 credits. The optional request ID is for tracing only; it is not an idempotency key and cannot prevent duplicate billing. If the client times out before receiving a response, the attempt's billing state is uncertain until it is checked with Elvesora support using the request ID.
 
-| Response                       | Meaning                                       | Retry guidance                                                                    | Credit behavior                                           |
-| ------------------------------ | --------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| 401                            | Missing, invalid, or revoked API key          | Correct the credential; do not retry unchanged.                                   | No lookup is performed.                                   |
-| 422                            | Invalid lookup input or dependency validation | Correct the input; do not retry unchanged.                                        | A request that reached validation can consume one credit. |
-| 429 `usage_limit`              | Subscription-period allowance exhausted       | Wait for renewal or upgrade; do not retry immediately.                            | No credit is consumed.                                    |
-| 429 `rate_limited`             | Lookup provider throttling                    | Retry after the returned `retry_after` delay.                                     | The reservation is released.                              |
-| 502/503 with `retryable: true` | Temporary provider or response failure        | Retry after `retry_after` if the workflow accepts another possible credit charge. | A committed attempt can consume one credit.               |
-| 200 with `found: false`        | Completed no-match                            | Add context or route to review; it is not a technical error.                      | One credit is consumed.                                   |
+| Response                       | Meaning                                       | Retry guidance                                                                    | Credit behavior                           |
+| ------------------------------ | --------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------- |
+| 401                            | Missing, invalid, or revoked API key          | Correct the credential; do not retry unchanged.                                   | No lookup is performed.                   |
+| 422                            | Invalid lookup input or dependency validation | Correct the input; do not retry unchanged.                                        | Errors release the 20-credit reservation. |
+| 429 `usage_limit`              | Not enough credits                            | Add credits or wait for renewal; do not retry immediately.                        | No credit is consumed.                    |
+| 429 `rate_limited`             | Lookup provider throttling                    | Retry after the returned `retry_after` delay.                                     | The reservation is released.              |
+| 502/503 with `retryable: true` | Temporary provider or response failure        | Retry after `retry_after` if the workflow accepts another possible credit charge. | Errors release the 20-credit reservation. |
+| 200 with `found: false`        | Completed no-match                            | Add context or route to review; it is not a technical error.                      | The lookup costs 20 credits.              |
 
 When **Continue On Fail** is enabled in n8n, a failed item returns:
 
@@ -155,8 +154,8 @@ Review the [Elvesora Privacy Policy](https://www.elvesora.com/privacy-policy) an
 ## Documentation and support
 
 - [Domain Lookup API documentation](https://www.elvesora.com/docs/domain-lookup)
-- [OpenAPI 3.1 contract](https://prospecting.elvesora.com/docs/domain-lookup-openapi.yaml)
-- [Postman collection](https://prospecting.elvesora.com/docs/elvesora-domain-lookup.postman_collection.json)
+- [OpenAPI 3.1 contract](https://www.elvesora.com/docs/domain-lookup-openapi.yaml)
+- [Postman collection](https://www.elvesora.com/docs/elvesora-domain-lookup.postman_collection.json)
 - [Product overview](https://www.elvesora.com/products/domain-lookup)
 - [Elvesora contact form](https://www.elvesora.com/contact-us)
 - [Package issues](https://github.com/Elvesora/n8n-nodes-elvesora-domain-lookup/issues)

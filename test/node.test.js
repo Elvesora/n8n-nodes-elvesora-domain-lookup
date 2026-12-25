@@ -120,7 +120,7 @@ test('processes every input item with credentials and preserves pairing', async 
 	assert.equal(calls.length, 2);
 	assert.equal(calls[0].credentialType, 'elvesoraApi');
 	assert.equal(calls[0].options.method, 'POST');
-	assert.equal(calls[0].options.url, 'https://prospecting.elvesora.com/api/prospecting/company');
+	assert.equal(calls[0].options.url, 'https://www.elvesora.com/api/prospecting/company');
 	assert.equal(calls[0].options.timeout, 100000);
 	assert.equal(calls[0].options.returnFullResponse, true);
 	assert.equal(calls[0].options.sendCredentialsOnCrossOriginRedirect, false);
@@ -138,8 +138,8 @@ test('processes every input item with credentials and preserves pairing', async 
 
 	assert.equal(output[0].pairedItem.item, 0);
 	assert.equal(output[0].json.domain, 'acme.com');
-	assert.equal(output[0].json.limit, 100);
-	assert.equal(Object.keys(output[0].json).length, 10);
+	assert.equal('limit' in output[0].json, false);
+	assert.equal(Object.keys(output[0].json).length, 8);
 	assert.equal(Object.hasOwn(output[0].json, 'request_id'), false);
 	assert.equal(output[1].pairedItem.item, 1);
 	assert.equal(output[1].json.found, false);
@@ -300,7 +300,7 @@ test('rewraps n8n HTTP helper errors with Elvesora credit-aware guidance', async
 		() => node.execute.call(context),
 		(nodeError) => {
 			assert.equal(nodeError.message, 'Elvesora Domain Lookup is temporarily unavailable');
-			assert.match(nodeError.description, /another lookup credit/i);
+			assert.match(nodeError.description, /retry costs 20 credits/i);
 			assert.match(nodeError.description, /req-helper-1234/);
 			assert.equal(nodeError.httpCode, '503');
 			return true;

@@ -1,6 +1,6 @@
 import type { IDataObject } from 'n8n-workflow';
 
-export const ELVESORA_API_BASE_URL = 'https://prospecting.elvesora.com/api';
+export const ELVESORA_API_BASE_URL = 'https://www.elvesora.com/api';
 export const ELVESORA_LOOKUP_PATH = '/prospecting/company';
 export const ELVESORA_REQUEST_TIMEOUT_MS = 100_000;
 export const MAX_COMPANY_NAME_LENGTH = 255;
@@ -27,8 +27,8 @@ export interface CompletedLookupResponse extends IDataObject {
 	lower_reasons: string[];
 	cached: boolean;
 	found: boolean;
-	remaining: number;
-	limit: number;
+	remaining?: number;
+	limit?: number;
 }
 
 export interface ElvesoraHttpResponse {

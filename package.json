@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-elvesora-domain-lookup",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Resolve company names to likely official domains with confidence and review-routing evidence in n8n.",
 	"license": "MIT",
 	"homepage": "https://www.elvesora.com/products/domain-lookup",

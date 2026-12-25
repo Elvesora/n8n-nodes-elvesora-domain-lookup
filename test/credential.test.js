@@ -21,7 +21,7 @@ test('credential test uses the authenticated non-billable ping endpoint', () => 
 	const credential = new ElvesoraApi();
 
 	assert.deepEqual(credential.test.request, {
-		baseURL: 'https://prospecting.elvesora.com/api',
+		baseURL: 'https://www.elvesora.com/api',
 		url: '/prospecting/ping',
 		method: 'GET',
 		sendCredentialsOnCrossOriginRedirect: false,

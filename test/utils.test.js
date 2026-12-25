@@ -151,7 +151,7 @@ test('simplified output contains at most ten routing fields', () => {
 	assert.equal(result.ok, true);
 	const output = simplifyLookupResponse(result.value);
 
-	assert.equal(Object.keys(output).length, 10);
+	assert.equal(Object.keys(output).length, 8);
 	assert.deepEqual(output, {
 		found: true,
 		domain: 'acme.com',
@@ -161,8 +161,6 @@ test('simplified output contains at most ten routing fields', () => {
 		review_recommended: false,
 		is_live: true,
 		cached: false,
-		remaining: 95,
-		limit: 100,
 	});
 });
 
@@ -314,4 +312,17 @@ test('redacts secrets recursively from persisted API error bodies', () => {
 	assert.equal(serializedResponse.includes('nested-secret-value'), false);
 	assert.equal(serializedResponse.includes('plain-secret-value'), false);
 	assert.match(serializedResponse, /REDACTED/);
+});
+
+test('completed lookup without balance metadata keeps the result', () => {
+	for (const response of [foundResponse(), noMatchResponse()]) {
+		delete response.limit;
+		delete response.remaining;
+		const result = validateCompletedLookupResponse(response);
+		assert.equal(result.ok, true);
+		const output = simplifyLookupResponse(result.value);
+		assert.equal('remaining' in output, false);
+		assert.equal('limit' in output, false);
+		assert.equal(output.found, response.found);
+	}
 });

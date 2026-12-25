@@ -41,7 +41,7 @@ export class ElvesoraApi implements ICredentialType {
 
 	test: ICredentialTestRequest = {
 		request: {
-			baseURL: 'https://prospecting.elvesora.com/api',
+			baseURL: 'https://www.elvesora.com/api',
 			url: '/prospecting/ping',
 			method: 'GET',
 			sendCredentialsOnCrossOriginRedirect: false,
